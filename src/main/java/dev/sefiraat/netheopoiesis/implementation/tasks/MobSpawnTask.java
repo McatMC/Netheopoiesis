@@ -123,8 +123,8 @@ public class MobSpawnTask extends BukkitRunnable {
         for (Player player : Bukkit.getOnlinePlayers()) {
 
             if (!WorldUtils.inNether(player.getWorld())) {
-                // Not in Nether, not required
-                return;
+                // Not in Nether, not required for this player
+                continue;
             }
 
             for (int i = 0; i < 20; i++) {
