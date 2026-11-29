@@ -9,6 +9,7 @@ import org.bukkit.Chunk;
 import org.bukkit.block.Block;
 
 import javax.annotation.Nonnull;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -54,7 +55,8 @@ public class Purification {
     private static Purification instance;
 
     private final Map<BlockPosition, Integer> purificationModifiers = new ConcurrentHashMap<>();
-    private final Map<ChunkPosition, Integer> chunkValues = new ConcurrentHashMap<>();
+    // Rebuilt off-thread and swapped in atomically so readers never see a half-built map
+    private volatile Map<ChunkPosition, Integer> chunkValues = new ConcurrentHashMap<>();
 
     public Purification() {
         Preconditions.checkArgument(instance == null, "Cannot create a new instance of Purification");
@@ -63,7 +65,7 @@ public class Purification {
     }
 
     private void collateChunkValues() {
-        chunkValues.clear();
+        final Map<ChunkPosition, Integer> newChunkValues = new HashMap<>();
         for (Map.Entry<BlockPosition, Integer> entry : purificationModifiers.entrySet()) {
             final BlockPosition blockPos = entry.getKey();
             final ChunkPosition chunkPos = new ChunkPosition(
@@ -71,10 +73,9 @@ public class Purification {
                 blockPos.getChunkX(),
                 blockPos.getChunkZ()
             );
-            final int currentValue = chunkValues.getOrDefault(chunkPos, 0);
-            final int newValue = currentValue + entry.getValue();
-            chunkValues.put(chunkPos, newValue);
+            newChunkValues.merge(chunkPos, entry.getValue(), Integer::sum);
         }
+        chunkValues = new ConcurrentHashMap<>(newChunkValues);
     }
 
     public Map<BlockPosition, Integer> getPurificationModifiers() {
