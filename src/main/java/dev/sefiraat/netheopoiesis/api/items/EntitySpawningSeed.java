@@ -39,7 +39,11 @@ public class EntitySpawningSeed extends NetherSeed {
     public void onTickFullyGrown(Location location, NetherSeed seed, SlimefunBlockData data) {
         double randomChance = ThreadLocalRandom.current().nextDouble();
         if (randomChance <= 0.05) {
-            final Block block = WorldUtils.randomLocation(location, 4).getBlock();
+            final Location randomLocation = WorldUtils.randomLocation(location, 4);
+            if (!WorldUtils.chunkLoaded(randomLocation)) {
+                return;
+            }
+            final Block block = randomLocation.getBlock();
 
             // The first block we spawn on needs to be AIR
             if (block.getType() != Material.AIR) {

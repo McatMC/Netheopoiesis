@@ -9,6 +9,7 @@ import dev.sefiraat.netheopoiesis.api.events.CruxSpreadEvent;
 import dev.sefiraat.netheopoiesis.api.interfaces.SpreadingPlant;
 import dev.sefiraat.netheopoiesis.implementation.tasks.UpdateCruxTask;
 import dev.sefiraat.netheopoiesis.utils.ProtectionUtils;
+import dev.sefiraat.netheopoiesis.utils.WorldUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
@@ -57,7 +58,11 @@ public class CruxSpreadingSeed extends NetherSeed implements SpreadingPlant {
         final double randomZ = ThreadLocalRandom.current().nextInt(-3, 4);
         // For loop to make sure the purification can creep up and down.
 
-        final Block block = sourceLocation.clone().add(randomX, randomY, randomZ).getBlock();
+        final Location spreadLocation = sourceLocation.clone().add(randomX, randomY, randomZ);
+        if (!WorldUtils.chunkLoaded(spreadLocation)) {
+            return;
+        }
+        final Block block = spreadLocation.getBlock();
         final SlimefunItem possibleCrux = StorageCacheUtils.getSfItem(block.getLocation());
         if (possibleCrux instanceof NetherCrux currentCrux
             && getPlacements().contains(currentCrux.getId())

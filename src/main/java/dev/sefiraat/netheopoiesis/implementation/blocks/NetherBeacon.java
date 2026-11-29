@@ -57,6 +57,9 @@ public class NetherBeacon extends BeaconSiphoningBlock {
         for (int i = 0; i < 10; i++) {
             final int randX = ThreadLocalRandom.current().nextInt(-radius, radius + 1);
             final int randZ = ThreadLocalRandom.current().nextInt(-radius, radius + 1);
+            if (!block.getWorld().isChunkLoaded((block.getX() + randX) >> 4, (block.getZ() + randZ) >> 4)) {
+                continue;
+            }
             Block testBlock = block.getWorld().getBlockAt(
                 block.getX() + randX,
                 NETHER_HIGHEST_BEDROCK,

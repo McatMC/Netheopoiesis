@@ -9,6 +9,7 @@ import dev.sefiraat.netheopoiesis.implementation.Stacks;
 import dev.sefiraat.netheopoiesis.implementation.tasks.UpdateCruxTask;
 import dev.sefiraat.netheopoiesis.utils.Keys;
 import dev.sefiraat.netheopoiesis.utils.ProtectionUtils;
+import dev.sefiraat.netheopoiesis.utils.WorldUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
@@ -107,6 +108,11 @@ public class CrystallineCrux extends NetherCrux {
         boolean canTransform = true;
         for (BlockFace validFace : VALID_FACES) {
             final Block testBlock = block.getRelative(validFace);
+            if (!WorldUtils.chunkLoaded(testBlock)) {
+                // Neighbouring chunk not loaded: do not load it, and do not die out because of it
+                canTransform = false;
+                continue;
+            }
             if (VALID_MATERIALS.contains(testBlock.getType())
                 && canConsume(owner, testBlock)
             ) {

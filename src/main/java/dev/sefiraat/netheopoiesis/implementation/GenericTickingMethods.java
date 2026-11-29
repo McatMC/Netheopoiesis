@@ -66,7 +66,11 @@ public final class GenericTickingMethods {
     public static void onTickSpindleSeed(@Nonnull TickParameters params) {
         double randomChance = ThreadLocalRandom.current().nextDouble();
         if (randomChance <= 0.05) {
-            final Block block = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2).getBlock();
+            final Location randomLocation = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2);
+            if (!WorldUtils.chunkLoaded(randomLocation)) {
+                return;
+            }
+            final Block block = randomLocation.getBlock();
 
             // the first block we spawn on needs to be AIR
             if (block.getType() != Material.AIR) {
@@ -88,7 +92,11 @@ public final class GenericTickingMethods {
     public static void onTickSweetSeed(@Nonnull TickParameters params) {
         double randomChance = ThreadLocalRandom.current().nextDouble();
         if (randomChance <= 0.1) {
-            final Block block = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2).getBlock();
+            final Location randomLocation = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2);
+            if (!WorldUtils.chunkLoaded(randomLocation)) {
+                return;
+            }
+            final Block block = randomLocation.getBlock();
 
             // the first block we spawn on needs to be AIR and Biome DESERT
             if (block.getType() != Material.AIR) {
@@ -111,7 +119,11 @@ public final class GenericTickingMethods {
     public static void onTickSpineySeed(@Nonnull TickParameters params) {
         double randomChance = ThreadLocalRandom.current().nextDouble();
         if (randomChance <= 0.1) {
-            final Block block = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2).getBlock();
+            final Location randomLocation = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2);
+            if (!WorldUtils.chunkLoaded(randomLocation)) {
+                return;
+            }
+            final Block block = randomLocation.getBlock();
 
             // the first block we spawn on needs to be AIR
             // (the original condition was inverted and replaced any non-air block outside of deserts)
@@ -134,7 +146,11 @@ public final class GenericTickingMethods {
     public static void onTickOakendranSeed(@Nonnull TickParameters params) {
         double randomChance = ThreadLocalRandom.current().nextDouble();
         if (randomChance <= 0.5) {
-            final Block block = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2).getBlock();
+            final Location randomLocation = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2);
+            if (!WorldUtils.chunkLoaded(randomLocation)) {
+                return;
+            }
+            final Block block = randomLocation.getBlock();
 
             // the first block we spawn on needs to be AIR
             if (block.getType() != Material.AIR) {
@@ -157,6 +173,9 @@ public final class GenericTickingMethods {
         double randomChance = ThreadLocalRandom.current().nextDouble();
         if (randomChance <= 0.05) {
             final Location location = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2);
+            if (!WorldUtils.chunkLoaded(location)) {
+                return;
+            }
             location.getWorld().createExplosion(location, 2F, true, false);
         }
     }

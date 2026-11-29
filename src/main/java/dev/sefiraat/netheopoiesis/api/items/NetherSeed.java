@@ -200,11 +200,15 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
 
         for (BlockFace face : BREEDING_DIRECTIONS) {
             final Block middleBlock = motherBlock.getRelative(face);
+            final Block potentialMate = middleBlock.getRelative(face);
+            // Do not load neighbouring chunks
+            if (!WorldUtils.chunkLoaded(potentialMate) || !WorldUtils.chunkLoaded(middleBlock)) {
+                continue;
+            }
             // There must be space for the new block
             if (middleBlock.getType() != Material.AIR) {
                 return;
             }
-            final Block potentialMate = middleBlock.getRelative(face);
             final SlimefunItem mateItem = StorageCacheUtils.getSfItem(potentialMate.getLocation());
 
             if (mateItem instanceof NetherSeed mate) {

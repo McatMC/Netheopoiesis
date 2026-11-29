@@ -2,6 +2,7 @@ package dev.sefiraat.netheopoiesis.utils;
 
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 
 import javax.annotation.Nonnull;
@@ -103,6 +104,15 @@ public final class WorldUtils {
     }
 
     /**
+     * Checks if the chunk the block is in is loaded (doesn't load the chunk)
+     * @param block The block to check
+     * @return True if the chunk is loaded.
+     */
+    public static boolean chunkLoaded(@Nonnull Block block) {
+        return block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4);
+    }
+
+    /**
      * Gets a location in the middle of a block
      *
      * @param location The starting location
@@ -119,7 +129,11 @@ public final class WorldUtils {
      * @return True if the chunk is loaded.
      */
     public static boolean chunkLoaded(@Nonnull Location location) {
-        return location.getWorld().isChunkLoaded(location.getBlockX() / 16, location.getBlockZ() / 16);
+        if (location.getWorld() == null) {
+            return false;
+        }
+        // >> 4 instead of / 16 so negative coordinates map to the correct chunk
+        return location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
 }

@@ -129,6 +129,9 @@ public class MobSpawnTask extends BukkitRunnable {
 
             for (int i = 0; i < 20; i++) {
                 final Location randomLocation = WorldUtils.randomLocation(player.getLocation(), 15);
+                if (!WorldUtils.chunkLoaded(randomLocation)) {
+                    continue;
+                }
                 possibleSpawns.getRandom().trySpawn(randomLocation);
             }
         }
