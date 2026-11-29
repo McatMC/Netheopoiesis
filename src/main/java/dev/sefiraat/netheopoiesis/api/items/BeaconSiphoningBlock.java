@@ -1,6 +1,5 @@
 package dev.sefiraat.netheopoiesis.api.items;
 
-import com.google.common.base.Preconditions;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import dev.sefiraat.netheopoiesis.Purification;
@@ -29,6 +28,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import javax.annotation.OverridingMethodsMustInvokeSuper;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
@@ -100,6 +100,7 @@ public class BeaconSiphoningBlock extends SlimefunItem implements PurificationDr
                 @Override
                 public void onPlayerBreak(BlockBreakEvent e, ItemStack item, List<ItemStack> drops) {
                     POWER_MAP.remove(new BlockPosition(e.getBlock()));
+                    ownerCache.remove(e.getBlock().getLocation());
                 }
             }
         );
@@ -206,11 +207,28 @@ public class BeaconSiphoningBlock extends SlimefunItem implements PurificationDr
         };
     }
 
-    @Nonnull
+    /**
+     * Gets the owner of the block at the given location. The cache is filled by the menu's newInstance
+     * one tick after the chunk loads, so on a cache miss we fall back to the stored block data.
+     *
+     * @return The owner, or null if no (valid) owner is stored
+     */
+    @Nullable
     public UUID getOwner(@Nonnull Location location) {
         UUID uuid = ownerCache.get(location);
-        // Owner cannot be null if called correctly
-        Preconditions.checkNotNull(uuid, "Owner is null, has this been called correctly");
+        if (uuid != null) {
+            return uuid;
+        }
+        final String ownerString = StorageCacheUtils.getData(location, Keys.BLOCK_OWNER);
+        if (ownerString == null) {
+            return null;
+        }
+        try {
+            uuid = UUID.fromString(ownerString);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        ownerCache.put(location, uuid);
         return uuid;
     }
 

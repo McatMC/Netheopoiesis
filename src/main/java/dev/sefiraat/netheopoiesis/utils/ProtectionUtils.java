@@ -8,6 +8,8 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.UUID;
 
@@ -27,13 +29,20 @@ public final class ProtectionUtils {
         return hasPermission(player.getUniqueId(), location, interaction);
     }
 
-    @ParametersAreNonnullByDefault
-    public static boolean hasPermission(UUID player, Block block, Interaction interaction) {
+    /**
+     * @param player The owner's UUID, a null owner (unknown) never has permission
+     */
+    public static boolean hasPermission(@Nullable UUID player, @Nonnull Block block, @Nonnull Interaction interaction) {
         return hasPermission(player, block.getLocation(), interaction);
     }
 
-    @ParametersAreNonnullByDefault
-    public static boolean hasPermission(UUID player, Location location, Interaction interaction) {
+    /**
+     * @param player The owner's UUID, a null owner (unknown) never has permission
+     */
+    public static boolean hasPermission(@Nullable UUID player, @Nonnull Location location, @Nonnull Interaction interaction) {
+        if (player == null) {
+            return false;
+        }
         OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(player);
         return Slimefun.getProtectionManager().hasPermission(offlinePlayer, location, interaction);
     }

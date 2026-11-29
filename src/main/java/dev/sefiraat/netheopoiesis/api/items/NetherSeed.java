@@ -1,6 +1,5 @@
 package dev.sefiraat.netheopoiesis.api.items;
 
-import com.google.common.base.Preconditions;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import dev.sefiraat.netheopoiesis.Netheopoiesis;
@@ -145,6 +144,7 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
                 @ParametersAreNonnullByDefault
                 public void onPlayerBreak(BlockBreakEvent blockBreakEvent, ItemStack itemStack, List<ItemStack> list) {
                     removePurificationRegistry(blockBreakEvent.getBlock());
+                    ownerCache.remove(blockBreakEvent.getBlock().getLocation());
                 }
             },
             (BlockUseHandler) this::onBlockUse
@@ -163,7 +163,14 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
     @ParametersAreNonnullByDefault
     private void onTick(Block block, NetherSeed seed, SlimefunBlockData data) {
         final Location location = block.getLocation();
-        int growthStage = Integer.parseInt(data.getData(Keys.SEED_GROWTH_STAGE));
+        int growthStage;
+        try {
+            growthStage = Integer.parseInt(data.getData(Keys.SEED_GROWTH_STAGE));
+        } catch (NumberFormatException e) {
+            // Missing/corrupt data (e.g. restored via WorldEdit or rollback): restart growth instead of throwing
+            growthStage = 0;
+            data.setData(Keys.SEED_GROWTH_STAGE, "0");
+        }
         onTickAlways(location, seed, data);
         if (growthStage >= getGrowthStages().stages()) {
             onTickFullyGrown(location, seed, data);
@@ -221,7 +228,10 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
                     // Breed was a success - spawn child, log discovery
                     final NetherSeed child = result.getMatchedPair().getChild();
                     trySetChildSeed(motherBlock.getLocation(), middleBlock, child);
-                    StatisticUtils.unlockDiscovery(getOwner(motherBlock.getLocation()), child.getId());
+                    final UUID owner = getOwner(motherBlock.getLocation());
+                    if (owner != null) {
+                        StatisticUtils.unlockDiscovery(owner, child.getId());
+                    }
                 } else if (result.getResultType() == BreedResultType.SPREAD) {
                     // Breed failed, spread success - spawn copy of mother
                     trySetChildSeed(motherBlock.getLocation(), middleBlock, mother);
@@ -238,7 +248,11 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
         PaperLib.getBlockState(cloneBlock, false).getState().update(true, false);
         Slimefun.getDatabaseManager().getBlockDataController().createBlock(cloneBlockLocation, childSeed.getId());
         StorageCacheUtils.setData(cloneBlockLocation, Keys.SEED_GROWTH_STAGE, "0");
-        StorageCacheUtils.setData(cloneBlockLocation, Keys.BLOCK_OWNER, getOwner(motherLocation).toString());
+        final UUID owner = getOwner(motherLocation);
+        if (owner != null) {
+            StorageCacheUtils.setData(cloneBlockLocation, Keys.BLOCK_OWNER, owner.toString());
+            ownerCache.put(cloneBlockLocation, owner);
+        }
         breedSuccess(cloneBlock.getLocation());
     }
 
@@ -273,11 +287,28 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
         };
     }
 
-    @Nonnull
+    /**
+     * Gets the owner of the block at the given location. The cache is filled by the menu's newInstance
+     * one tick after the chunk loads, so on a cache miss we fall back to the stored block data.
+     *
+     * @return The owner, or null if no (valid) owner is stored
+     */
+    @Nullable
     public UUID getOwner(@Nonnull Location location) {
         UUID uuid = ownerCache.get(location);
-        // Owner cannot be null if called correctly
-        Preconditions.checkNotNull(uuid, "Owner is null, has this been called correctly");
+        if (uuid != null) {
+            return uuid;
+        }
+        final String ownerString = StorageCacheUtils.getData(location, Keys.BLOCK_OWNER);
+        if (ownerString == null) {
+            return null;
+        }
+        try {
+            uuid = UUID.fromString(ownerString);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        ownerCache.put(location, uuid);
         return uuid;
     }
 
