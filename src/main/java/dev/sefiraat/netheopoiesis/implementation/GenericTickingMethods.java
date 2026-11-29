@@ -5,9 +5,11 @@ import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import dev.sefiraat.netheopoiesis.api.items.GenericTickingSeed;
 import dev.sefiraat.netheopoiesis.api.items.NetherCrux;
 import dev.sefiraat.netheopoiesis.api.items.NetherSeed;
+import dev.sefiraat.netheopoiesis.utils.ProtectionUtils;
 import dev.sefiraat.netheopoiesis.utils.Theme;
 import dev.sefiraat.netheopoiesis.utils.WorldUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
+import io.github.thebusybiscuit.slimefun4.libraries.dough.protection.Interaction;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
@@ -21,6 +23,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Collection;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -83,6 +86,7 @@ public final class GenericTickingMethods {
             // And the block below must be a valid crux
             if (possibleCrux instanceof NetherCrux crux
                 && params.getSeed().getPlacements().contains(crux.getId())
+                && canPlace(params, block)
             ) {
                 block.setType(Material.OAK_LOG);
             }
@@ -110,6 +114,7 @@ public final class GenericTickingMethods {
             if (blockBelow.getType() == Material.SAND
                 && possibleCrux instanceof NetherCrux crux
                 && params.getSeed().getPlacements().contains(crux.getId())
+                && canPlace(params, block)
             ) {
                 block.setType(Material.SUGAR_CANE);
             }
@@ -137,6 +142,7 @@ public final class GenericTickingMethods {
             // And the block below must be a valid crux
             if (possibleCrux instanceof NetherCrux crux
                 && params.getSeed().getPlacements().contains(crux.getId())
+                && canPlace(params, block)
             ) {
                 block.setType(Material.CACTUS);
             }
@@ -163,8 +169,19 @@ public final class GenericTickingMethods {
             // And the block below must be a valid crux
             if (possibleCrux instanceof NetherCrux crux
                 && params.getSeed().getPlacements().contains(crux.getId())
+                && canPlace(params, block)
+                && treeAreaLoaded(block)
             ) {
-                block.getWorld().generateTree(block.getLocation(), TreeType.TREE);
+                // Only place tree blocks where the owner may build and never over Slimefun blocks
+                // (World#generateTree does not fire StructureGrowEvent, so protection plugins cannot catch it)
+                final UUID owner = params.getSeed().getOwner(params.getLocation());
+                block.getWorld().generateTree(
+                    block.getLocation(),
+                    ThreadLocalRandom.current(),
+                    TreeType.TREE,
+                    state -> !StorageCacheUtils.hasBlock(state.getLocation())
+                        && ProtectionUtils.hasPermission(owner, state.getLocation(), Interaction.PLACE_BLOCK)
+                );
             }
         }
     }
@@ -176,8 +193,39 @@ public final class GenericTickingMethods {
             if (!WorldUtils.chunkLoaded(location)) {
                 return;
             }
+            final UUID owner = params.getSeed().getOwner(params.getLocation());
+            if (!ProtectionUtils.hasPermission(owner, location, Interaction.BREAK_BLOCK)) {
+                return;
+            }
             location.getWorld().createExplosion(location, 2F, true, false);
         }
+    }
+
+    /**
+     * The seed's owner must be allowed to place a block at the target, and the target must not be a Slimefun block
+     */
+    private static boolean canPlace(@Nonnull TickParameters params, @Nonnull Block block) {
+        return !StorageCacheUtils.hasBlock(block.getLocation())
+            && ProtectionUtils.hasPermission(
+                params.getSeed().getOwner(params.getLocation()),
+                block,
+                Interaction.PLACE_BLOCK
+            );
+    }
+
+    /**
+     * A small oak can spread its leaves 2 blocks out, make sure we do not load neighbouring chunks
+     */
+    private static boolean treeAreaLoaded(@Nonnull Block block) {
+        final World world = block.getWorld();
+        for (int x = -2; x <= 2; x += 4) {
+            for (int z = -2; z <= 2; z += 4) {
+                if (!world.isChunkLoaded((block.getX() + x) >> 4, (block.getZ() + z) >> 4)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     public static void onTickPulsingSeed(@Nonnull TickParameters parameters) {
