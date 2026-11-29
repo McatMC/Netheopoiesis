@@ -12,7 +12,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
 import org.bukkit.World;
-import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
@@ -114,8 +113,9 @@ public final class GenericTickingMethods {
         if (randomChance <= 0.1) {
             final Block block = WorldUtils.randomLocation(params.getLocation(), 3, 2, 2).getBlock();
 
-            // the first block we spawn on needs to be AIR and Biome DESERT
-            if (block.getType() != Material.AIR && block.getBiome() == Biome.DESERT) {
+            // the first block we spawn on needs to be AIR
+            // (the original condition was inverted and replaced any non-air block outside of deserts)
+            if (block.getType() != Material.AIR) {
                 return;
             }
 
