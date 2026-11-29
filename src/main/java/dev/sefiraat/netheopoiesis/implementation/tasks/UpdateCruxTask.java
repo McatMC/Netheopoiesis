@@ -8,6 +8,8 @@ import org.bukkit.block.Block;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.UUID;
 
 /**
  * When trying to swap out a Slimefun Block in BlockStorage, the deletion will happen after a delay removing
@@ -22,15 +24,26 @@ public class UpdateCruxTask extends BukkitRunnable {
     @Nonnull
     private final SlimefunItemStack crux;
     private final int steps;
+    @Nullable
+    private final UUID owner;
 
     public UpdateCruxTask(@Nonnull Block block, @Nonnull SlimefunItemStack crux) {
         this(block, crux, -1);
     }
 
     public UpdateCruxTask(@Nonnull Block block, @Nonnull SlimefunItemStack crux, int spreadStepsRemaining) {
+        this(block, crux, spreadStepsRemaining, null);
+    }
+
+    public UpdateCruxTask(@Nonnull Block block,
+                          @Nonnull SlimefunItemStack crux,
+                          int spreadStepsRemaining,
+                          @Nullable UUID owner
+    ) {
         this.block = block;
         this.crux = crux;
         this.steps = spreadStepsRemaining;
+        this.owner = owner;
     }
 
     @Override
@@ -48,6 +61,9 @@ public class UpdateCruxTask extends BukkitRunnable {
         
         if (steps > -1) {
             StorageCacheUtils.setData(block.getLocation(), Keys.CRYSTALLINE_STEPS_REMAINING, String.valueOf(this.steps));
+        }
+        if (owner != null) {
+            StorageCacheUtils.setData(block.getLocation(), Keys.BLOCK_OWNER, owner.toString());
         }
         cancel();
     }

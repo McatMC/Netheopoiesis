@@ -4,9 +4,11 @@ import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import dev.sefiraat.netheopoiesis.implementation.Stacks;
 import dev.sefiraat.netheopoiesis.implementation.flora.CrystallineCrux;
 import dev.sefiraat.netheopoiesis.utils.Keys;
+import dev.sefiraat.netheopoiesis.utils.ProtectionUtils;
 import dev.sefiraat.netheopoiesis.utils.WorldUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
+import io.github.thebusybiscuit.slimefun4.libraries.dough.protection.Interaction;
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -17,6 +19,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 
 import javax.annotation.Nonnull;
+import java.util.UUID;
 
 /**
  * This listener is to catch Crystalline seeds as they touch lava, at which point the
@@ -44,11 +47,21 @@ public class CrystallineSeedListener implements Listener {
         final Block block = event.getEntity().getLocation().getBlock();
 
         event.setCancelled(true);
-        if (block.getType() == Material.LAVA) {
+        if (block.getType() == Material.LAVA && !StorageCacheUtils.hasBlock(block.getLocation())) {
+            final UUID thrower = item.getThrower();
+            if (thrower != null && !ProtectionUtils.hasPermission(thrower, block, Interaction.PLACE_BLOCK)) {
+                // Not allowed here: let the seed burn as usual
+                event.setCancelled(false);
+                return;
+            }
             final SlimefunItemStack crux = Stacks.CRYSTALLINE_CRUX;
             block.setType(crux.getType());
             BlockStorage.store(block, crux.getItemId());
             StorageCacheUtils.setData(block.getLocation(), Keys.CRYSTALLINE_STEPS_REMAINING, String.valueOf(CrystallineCrux.STEPS));
+            if (thrower != null) {
+                // Record the thrower as owner so the spreading crux can be protection checked
+                StorageCacheUtils.setData(block.getLocation(), Keys.BLOCK_OWNER, thrower.toString());
+            }
             event.getEntity().remove();
         }
     }

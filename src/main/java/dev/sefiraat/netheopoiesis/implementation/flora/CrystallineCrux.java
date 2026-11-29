@@ -8,11 +8,13 @@ import dev.sefiraat.netheopoiesis.api.items.NetherCrux;
 import dev.sefiraat.netheopoiesis.implementation.Stacks;
 import dev.sefiraat.netheopoiesis.implementation.tasks.UpdateCruxTask;
 import dev.sefiraat.netheopoiesis.utils.Keys;
+import dev.sefiraat.netheopoiesis.utils.ProtectionUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun4.libraries.dough.protection.Interaction;
 import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -21,9 +23,11 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -63,7 +67,10 @@ public class CrystallineCrux extends NetherCrux {
                     // We do not want crux' to be able to drop and placed elsewhere thus gaming the system
                     final Block block = event.getBlock();
                     final ItemStack heldItem = event.getPlayer().getInventory().getItemInMainHand();
-                    if (SlimefunItem.getByItem(heldItem).getId().equals(Stacks.CRUX_GATHERER.getItemId())) {
+                    final SlimefunItem heldSlimefunItem = SlimefunItem.getByItem(heldItem);
+                    if (heldSlimefunItem != null
+                        && heldSlimefunItem.getId().equals(Stacks.CRUX_GATHERER.getItemId())
+                    ) {
                         event.setCancelled(true);
                         block.setType(Material.AIR);
                     }
@@ -96,22 +103,25 @@ public class CrystallineCrux extends NetherCrux {
             return;
         }
 
+        final UUID owner = getOwner(block);
         boolean canTransform = true;
         for (BlockFace validFace : VALID_FACES) {
             final Block testBlock = block.getRelative(validFace);
-            if (VALID_MATERIALS.contains(testBlock.getType())) {
+            if (VALID_MATERIALS.contains(testBlock.getType())
+                && canConsume(owner, testBlock)
+            ) {
                 final double chance = ThreadLocalRandom.current().nextDouble();
                 final double required = 0.05 * Netheopoiesis.CRYSTALLINE_SPREAD_MULTIPLIER;
 
                 canTransform = false;
                 if (chance <= required) {
-                    Slimefun.getDatabaseManager().getBlockDataController().removeBlock(testBlock.getLocation());
+                    // testBlock is never a Slimefun block here (see #canConsume), so no data needs removing
                     Purification.removeValue(testBlock);
-                    // Schedule a task to ensure the new block storage happens only AFTER deletion
                     final UpdateCruxTask task = new UpdateCruxTask(
                         testBlock,
                         Stacks.CRYSTALLINE_CRUX,
-                        stepsLeft - 1
+                        stepsLeft - 1,
+                        owner
                     );
                     task.runTaskTimer(Netheopoiesis.getInstance(), 1, 20);
                 }
@@ -122,6 +132,35 @@ public class CrystallineCrux extends NetherCrux {
             block.setType(Material.WATER, true);
             Slimefun.getDatabaseManager().getBlockDataController().removeBlock(block.getLocation());
             Purification.removeValue(block);
+        }
+    }
+
+    /**
+     * Checks whether the given block may be consumed by the spreading crux.
+     * Slimefun blocks are never consumed. If the crux has an owner, the owner must be allowed to break the
+     * block. Crux without a known owner (thrown in by a dispenser, or created before owners were recorded)
+     * may only consume lava.
+     */
+    private boolean canConsume(@Nullable UUID owner, @Nonnull Block testBlock) {
+        if (StorageCacheUtils.hasBlock(testBlock.getLocation())) {
+            return false;
+        }
+        if (owner == null) {
+            return testBlock.getType() == Material.LAVA;
+        }
+        return ProtectionUtils.hasPermission(owner, testBlock, Interaction.BREAK_BLOCK);
+    }
+
+    @Nullable
+    public UUID getOwner(@Nonnull Block block) {
+        final String owner = StorageCacheUtils.getData(block.getLocation(), Keys.BLOCK_OWNER);
+        if (owner == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(owner);
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 
