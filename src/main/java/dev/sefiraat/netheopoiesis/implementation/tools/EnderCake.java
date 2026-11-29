@@ -72,7 +72,12 @@ public class EnderCake extends SlimefunItem {
                 && slimefunItem.get().getId().equals(Stacks.ENDER_CAKE.getItemId())
                 && Bukkit.getAllowEnd()
             ) {
-                final World end = Bukkit.getWorlds().get(2);
+                // Bukkit.getWorlds().get(2) depends on world load order (and throws with < 3 worlds), so pick the
+                // first loaded THE_END world instead - the server's main end world is always loaded before plugin worlds
+                final World end = Bukkit.getWorlds().stream()
+                    .filter(world -> world.getEnvironment() == World.Environment.THE_END)
+                    .findFirst()
+                    .orElse(null);
                 final Location location = player.getLocation();
                 if (end != null && Purification.getValue(location.getChunk()) >= Purification.ENDER_CAKE) {
                     // optimize where possible. look into checking if its already there. Trusted source unknown.
