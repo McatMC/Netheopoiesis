@@ -152,6 +152,12 @@
         </dependency>
 
         <!-- Supported Plugins -->
+        <dependency>
+            <groupId>top.miaomc</groupId>
+            <artifactId>MiaoSkyCore</artifactId>
+            <version>0.1.0</version>
+            <scope>provided</scope>
+        </dependency>
 
     </dependencies>
 
