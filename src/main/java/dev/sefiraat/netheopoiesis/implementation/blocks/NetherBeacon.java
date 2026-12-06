@@ -80,7 +80,7 @@ public class NetherBeacon extends BeaconSiphoningBlock {
             }
 
             // If player doesn't have permission to break block or if it's an SF block, skip this one
-            if (!ProtectionUtils.hasPermission(getOwner(block.getLocation()), testBlockBelow, Interaction.BREAK_BLOCK)
+            if (!ProtectionUtils.hasPermission(getOwner(block.getLocation()), testBlock, Interaction.BREAK_BLOCK)
                 || StorageCacheUtils.getSfItem(testBlock.getLocation()) != null
             ) {
                 continue;

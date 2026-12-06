@@ -122,12 +122,13 @@ public class CrystallineCrux extends NetherCrux {
                 canTransform = false;
                 if (chance <= required) {
                     // testBlock is never a Slimefun block here (see #canConsume), so no data needs removing
-                    Purification.removeValue(testBlock);
                     final UpdateCruxTask task = new UpdateCruxTask(
                         testBlock,
                         Stacks.CRYSTALLINE_CRUX,
                         stepsLeft - 1,
-                        owner
+                        owner,
+                        () -> canConsume(owner, testBlock),
+                        () -> {}
                     );
                     task.runTaskTimer(Netheopoiesis.getInstance(), 1, 20);
                 }

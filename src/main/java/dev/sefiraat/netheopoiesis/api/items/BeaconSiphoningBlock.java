@@ -100,6 +100,7 @@ public class BeaconSiphoningBlock extends SlimefunItem implements PurificationDr
                 @Override
                 public void onPlayerBreak(BlockBreakEvent e, ItemStack item, List<ItemStack> drops) {
                     POWER_MAP.remove(new BlockPosition(e.getBlock()));
+                    Purification.removeValue(e.getBlock());
                     ownerCache.remove(e.getBlock().getLocation());
                 }
             }
@@ -123,6 +124,7 @@ public class BeaconSiphoningBlock extends SlimefunItem implements PurificationDr
             power = powerPerTick;
         } else {
             Purification.removeValue(block);
+            POWER_MAP.remove(new BlockPosition(block));
             return false;
         }
 

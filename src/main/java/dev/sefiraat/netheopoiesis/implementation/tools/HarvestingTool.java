@@ -17,6 +17,7 @@ import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
@@ -54,8 +55,13 @@ public class HarvestingTool extends LimitedUseItem {
             final SlimefunItem slimefunItem = StorageCacheUtils.getSfItem(block.getLocation());
             if (slimefunItem instanceof HarvestableSeed seed && canHarvest(seed, block, e.getPlayer())) {
                 final ItemStack stackToDrop = seed.getHarvestingResult();
+                final Item output = block.getWorld().dropItem(block.getLocation(), stackToDrop.clone());
+                if (!output.isValid()) return;
+                if (!canHarvest(seed, block, e.getPlayer())) {
+                    output.remove();
+                    return;
+                }
                 seed.updateGrowthStage(block, 1);
-                block.getWorld().dropItem(block.getLocation(), stackToDrop);
                 damageItem(e.getPlayer(), e.getItem());
             }
         }

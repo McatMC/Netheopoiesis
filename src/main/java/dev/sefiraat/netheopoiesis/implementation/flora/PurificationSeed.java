@@ -74,20 +74,20 @@ public class PurificationSeed extends NetherSeed {
 
         final Block block = location.clone().add(randomX, randomY, randomZ).getBlock();
         if (materials.contains(block.getType())
+            && StorageCacheUtils.getSfItem(block.getLocation()) == null
             && ProtectionUtils.hasPermission(getOwner(location), block, Interaction.BREAK_BLOCK)
         ) {
             final NetherCrux crux = (NetherCrux) SlimefunItem.getByItem(Stacks.BASIC_PURIFIED_NETHERRACK);
             final CruxSpreadEvent event = new CruxSpreadEvent(block, this, crux);
+            UpdateCruxTask task = new UpdateCruxTask(block, Stacks.BASIC_PURIFIED_NETHERRACK, -1, getOwner(location),
+                () -> StorageCacheUtils.getSfItem(block.getLocation()) == null
+                    && ProtectionUtils.hasPermission(getOwner(location), block, Interaction.BREAK_BLOCK), () -> {});
 
             Bukkit.getPluginManager().callEvent(event);
             if (event.isCancelled()) {
                 // Event cancelled - lets not spread
                 return;
             }
-            Slimefun.getDatabaseManager().getBlockDataController().removeBlock(block.getLocation());
-            Purification.removeValue(block);
-            // Schedule a task to ensure the new block storage happens only AFTER deletion
-            UpdateCruxTask task = new UpdateCruxTask(block, Stacks.BASIC_PURIFIED_NETHERRACK);
             task.runTaskTimer(Netheopoiesis.getInstance(), 1, 20);
         }
     }

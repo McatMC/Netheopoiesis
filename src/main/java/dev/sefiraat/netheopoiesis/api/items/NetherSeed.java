@@ -20,6 +20,7 @@ import dev.sefiraat.netheopoiesis.api.plant.Placements;
 import dev.sefiraat.netheopoiesis.listeners.CustomPlacementListener;
 import dev.sefiraat.netheopoiesis.utils.Keys;
 import dev.sefiraat.netheopoiesis.utils.ParticleUtils;
+import dev.sefiraat.netheopoiesis.utils.ProtectionUtils;
 import dev.sefiraat.netheopoiesis.utils.Skulls;
 import dev.sefiraat.netheopoiesis.utils.StatisticUtils;
 import dev.sefiraat.netheopoiesis.utils.Theme;
@@ -34,6 +35,7 @@ import io.github.thebusybiscuit.slimefun4.core.handlers.BlockPlaceHandler;
 import io.github.thebusybiscuit.slimefun4.core.handlers.BlockUseHandler;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
+import io.github.thebusybiscuit.slimefun4.libraries.dough.protection.Interaction;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.skins.PlayerHead;
 import io.papermc.lib.PaperLib;
 import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
@@ -214,7 +216,7 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
             }
             // There must be space for the new block
             if (middleBlock.getType() != Material.AIR) {
-                return;
+                continue;
             }
             final SlimefunItem mateItem = StorageCacheUtils.getSfItem(potentialMate.getLocation());
 
@@ -227,9 +229,8 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
                 } else if (result.getResultType() == BreedResultType.SUCCESS) {
                     // Breed was a success - spawn child, log discovery
                     final NetherSeed child = result.getMatchedPair().getChild();
-                    trySetChildSeed(motherBlock.getLocation(), middleBlock, child);
                     final UUID owner = getOwner(motherBlock.getLocation());
-                    if (owner != null) {
+                    if (trySetChildSeed(motherBlock.getLocation(), middleBlock, child) && owner != null) {
                         StatisticUtils.unlockDiscovery(owner, child.getId());
                     }
                 } else if (result.getResultType() == BreedResultType.SPREAD) {
@@ -241,19 +242,24 @@ public abstract class NetherSeed extends SlimefunItem implements NetherPlant, Se
     }
 
     @ParametersAreNonnullByDefault
-    private void trySetChildSeed(Location motherLocation, Block cloneBlock, NetherSeed childSeed) {
+    private boolean trySetChildSeed(Location motherLocation, Block cloneBlock, NetherSeed childSeed) {
         final Location cloneBlockLocation = cloneBlock.getLocation();
+        final UUID owner = getOwner(motherLocation);
+        if (cloneBlock.getType() != Material.AIR || StorageCacheUtils.hasBlock(cloneBlockLocation)
+            || !ProtectionUtils.hasPermission(owner, cloneBlock, Interaction.PLACE_BLOCK)) {
+            return false;
+        }
         cloneBlock.setType(Material.PLAYER_HEAD);
         PlayerHead.setSkin(cloneBlock, childSeed.getGrowthStages().get(0).getPlayerSkin(), false);
         PaperLib.getBlockState(cloneBlock, false).getState().update(true, false);
         Slimefun.getDatabaseManager().getBlockDataController().createBlock(cloneBlockLocation, childSeed.getId());
         StorageCacheUtils.setData(cloneBlockLocation, Keys.SEED_GROWTH_STAGE, "0");
-        final UUID owner = getOwner(motherLocation);
         if (owner != null) {
             StorageCacheUtils.setData(cloneBlockLocation, Keys.BLOCK_OWNER, owner.toString());
             ownerCache.put(cloneBlockLocation, owner);
         }
         breedSuccess(cloneBlock.getLocation());
+        return true;
     }
 
     @Override

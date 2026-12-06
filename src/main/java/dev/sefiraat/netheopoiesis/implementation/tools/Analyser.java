@@ -77,13 +77,14 @@ public class Analyser extends SlimefunItem {
     @ParametersAreNonnullByDefault
     private void onUseSeed(Block block, NetherSeed plant, Player player) {
         final String growthStage = StorageCacheUtils.getData(block.getLocation(), Keys.SEED_GROWTH_STAGE);
-        final String ownerString = StorageCacheUtils.getData(block.getLocation(), Keys.BLOCK_OWNER);
-        final UUID uuid = UUID.fromString(ownerString);
-        final OfflinePlayer ownerPlayer = Bukkit.getOfflinePlayer(uuid);
+        final UUID uuid = plant.getOwner(block.getLocation());
+        final OfflinePlayer ownerPlayer = uuid == null ? null : Bukkit.getOfflinePlayer(uuid);
+        final String ownerName = ownerPlayer == null ? "未知"
+            : ownerPlayer.getName() == null ? uuid.toString() : ownerPlayer.getName();
 
         final String messageType = Theme.CLICK_INFO.asTitle("种子类型", plant.getItemName());
         final String messageStage = Theme.CLICK_INFO.asTitle("生长阶段", growthStage);
-        final String messageOwner = Theme.CLICK_INFO.asTitle("拥有者", ownerPlayer.getName());
+        final String messageOwner = Theme.CLICK_INFO.asTitle("拥有者", ownerName);
         final String messageValue = Theme.CLICK_INFO.asTitle(
             "净化值",
             plant.getPurificationValue()

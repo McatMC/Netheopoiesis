@@ -26,7 +26,7 @@ public class DropListener implements Listener {
     @Nonnull
     private static final Map<Material, BlockDrop> DROP_MAP = new EnumMap<>(Material.class);
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(@Nonnull BlockBreakEvent event) {
         final BlockDrop blockDrop = DROP_MAP.get(event.getBlock().getType());
 

@@ -76,18 +76,16 @@ public class CruxSpreadingSeed extends NetherSeed implements SpreadingPlant {
             }
 
             final CruxSpreadEvent event = new CruxSpreadEvent(block, this, crux);
+            UpdateCruxTask task = new UpdateCruxTask(block, convertTo, -1, getOwner(sourceLocation),
+                () -> ProtectionUtils.hasPermission(getOwner(sourceLocation), block, Interaction.BREAK_BLOCK),
+                () -> afterSpread(sourceLocation, seed, data, block));
 
             Bukkit.getPluginManager().callEvent(event);
             if (event.isCancelled()) {
                 // Event cancelled - lets not spread
                 return;
             }
-            Slimefun.getDatabaseManager().getBlockDataController().removeBlock(block.getLocation());
-            Purification.removeValue(block);
-            // Schedule a task to ensure the new block storage happens only AFTER deletion
-            UpdateCruxTask task = new UpdateCruxTask(block, convertTo);
             task.runTaskTimer(Netheopoiesis.getInstance(), 1, 20);
-            afterSpread(sourceLocation, seed, data, block);
         }
     }
 
